@@ -21,27 +21,110 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class DemoPage extends StatelessWidget {
+class DemoPage extends StatefulWidget {
   const DemoPage({super.key});
 
   @override
+  State<DemoPage> createState() => _DemoPageState();
+}
+
+class _DemoPageState extends State<DemoPage>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  double _opacity = 0.8;
+  double _rainIntensity = 0.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Atmospherics Demo'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Combined'),
-              Tab(text: 'Rain'),
-              Tab(text: 'Smoke'),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Atmospherics Demo'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(text: 'Combined'),
+            Tab(text: 'Rain'),
+            Tab(text: 'Smoke'),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [_buildCombined(), _buildRain(), _buildSmoke()],
+            ),
+          ),
+          _buildControls(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildControls() {
+    final isRainTab = _tabController.index == 1;
+    final isSmokeTab = _tabController.index == 2;
+
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      color: Colors.white,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const SizedBox(width: 80, child: Text('Opacity:')),
+              Expanded(
+                child: Slider(
+                  value: _opacity,
+                  min: 0.0,
+                  max: 1.0,
+                  onChanged: isRainTab
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _opacity = value;
+                          });
+                        },
+                ),
+              ),
             ],
           ),
-        ),
-        body: TabBarView(
-          children: [_buildCombined(), _buildRain(), _buildSmoke()],
-        ),
+          Row(
+            children: [
+              const SizedBox(width: 80, child: Text('Rain:')),
+              Expanded(
+                child: Slider(
+                  value: _rainIntensity,
+                  min: 0.0,
+                  max: 1.0,
+                  onChanged: isSmokeTab
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _rainIntensity = value;
+                          });
+                        },
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -51,15 +134,7 @@ class DemoPage extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         // Background
-        Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF1a2a6c), Color(0xFFb21f1f), Color(0xFFfdbb2d)],
-            ),
-          ),
-        ),
+        Image.asset('assets/background.png', fit: BoxFit.cover),
         const Center(
           child: Text(
             'Atmospherics',
@@ -71,17 +146,18 @@ class DemoPage extends StatelessWidget {
           ),
         ),
         // Smoke layer
-        const SmokeWidget(
+        SmokeWidget(
           speed: 0.5,
-          smoothness: 0.4,
+          smoothness: 0.8,
           chaos: 0.1,
-          color: Color(0x55FFFFFF),
+          color: const Color(0x55FFFFFF),
+          opacity: _opacity,
         ),
         // Rain layer
-        const RainPane(
-          rainIntensity: 0.7,
+        RainPane(
+          rainIntensity: _rainIntensity,
           volume: 0.2,
-          child: SizedBox.expand(),
+          child: const SizedBox.expand(),
         ),
       ],
     );
@@ -89,35 +165,39 @@ class DemoPage extends StatelessWidget {
 
   Widget _buildRain() {
     return RainPane(
-      rainIntensity: 0.8,
-      child: Container(
-        color: Colors.blueGrey.shade900,
-        child: const Center(
-          child: Text(
-            'Rain Only',
-            style: TextStyle(color: Colors.white, fontSize: 32),
+      rainIntensity: _rainIntensity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/background.png', fit: BoxFit.cover),
+          const Center(
+            child: Text(
+              'Rain Only',
+              style: TextStyle(color: Colors.white, fontSize: 32),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildSmoke() {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Container(color: Colors.black),
-        const SmokeWidget(
-          speed: 1.2,
-          color: Color(0xAA00FF00), // Toxic green smoke
-        ),
-        const Center(
-          child: Text(
-            'Smoke Only',
-            style: TextStyle(color: Colors.white, fontSize: 32),
+    return SmokeWidget(
+      speed: 1.2,
+      color: const Color(0xAA00FF00), // Toxic green smoke
+      opacity: _opacity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/background.png', fit: BoxFit.cover),
+          const Center(
+            child: Text(
+              'Smoke Only',
+              style: TextStyle(color: Colors.white, fontSize: 32),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

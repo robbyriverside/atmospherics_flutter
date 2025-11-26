@@ -7,6 +7,8 @@ class SmokeWidget extends StatefulWidget {
   final double smoothness;
   final double chaos;
   final Color color;
+  final double opacity;
+  final Widget? child;
 
   const SmokeWidget({
     super.key,
@@ -14,6 +16,8 @@ class SmokeWidget extends StatefulWidget {
     this.smoothness = 1.0,
     this.chaos = 0.0,
     this.color = const Color(0xAAFFFFFF),
+    this.opacity = 1.0,
+    this.child,
   });
 
   @override
@@ -62,19 +66,29 @@ class _SmokeWidgetState extends State<SmokeWidget>
   @override
   Widget build(BuildContext context) {
     if (_program == null) {
-      return const Center(child: CircularProgressIndicator());
+      return widget.child ?? const SizedBox.shrink();
     }
 
-    return CustomPaint(
-      painter: SmokeShaderPainter(
-        program: _program!,
-        time: _time,
-        speed: widget.speed,
-        smoothness: widget.smoothness,
-        chaos: widget.chaos,
-        color: widget.color,
-      ),
-      child: Container(),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (widget.child != null) widget.child!,
+        IgnorePointer(
+          child: CustomPaint(
+            painter: SmokeShaderPainter(
+              program: _program!,
+              time: _time,
+              speed: widget.speed,
+              smoothness: widget.smoothness,
+              chaos: widget.chaos,
+              color: widget.color.withValues(
+                alpha: widget.color.a * widget.opacity,
+              ),
+            ),
+            size: Size.infinite,
+          ),
+        ),
+      ],
     );
   }
 }
